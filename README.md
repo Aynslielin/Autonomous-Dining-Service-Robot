@@ -1,59 +1,83 @@
-# Automated-Plate-Delivery-Machine
-## Project Goal
-This project aims to develop a small-scale autonomous dining service robot that detects, classifies empty and food-filled plates, picks up plates, and delivers them to designated tables in a simulated restaurant environment.
-## Project Overview  
-![Project Overview](https://github.com/Aynslielin/Autonomous-Dining-Service-Robot/blob/main/figures/Project%20Overview.png)  
-This research presents the design, fabrication, and implementation of an **Automated Plate Delivery Machine**. The system integrates computer vision, robotic manipulation, and mobile mobility to achieve autonomous service tasks.  
-Originally developed on a Raspberry Pi 4, the computing core has been successfully migrated to the **NVIDIA Jetson Orin Nano** to overcome the latency bottlenecks and enable real-time processing for the object detection and kinematic control.  
-### Funding & Recognition
-* **Program:** Undergraduate Research Project
-* **Grant:** Funded by the **National Science and Technology Council (NSTC)**.  
-* **Institution**: Department of Electrical Engineering, National Taiwan Ocean University
-* **Advisor**: Prof. Chih-Yung Cheng
-* **Researcher**: Hsin-Wei Lin
----
-<!---**Current Status:** Focusing on integrating plate serving mobility.
-**Future Roadmap / Challenges:** Planned implementation of LiDAR for dynamic obstacle avoidance and SLAM algorithm.
-* Validated mechanical design and YOLOv8 model performance.
-* Transitioned the computing core from **Raspberry Pi 4** to **NVIDIA Jetson Orin Nano** to address computational bottlenecks encountered during YOLOv8-based object detection.
-* Achieved precise plate-grabbing action by implementing visual servoing algorithms, enabling the robot to autonomously align its chassis with the target using real-time YOLOv8 feedback .--->
+# Autonomous Dining Service Robot
 
-## Project Demo
-> **Watch the final demonstration video on YouTube:**  
-[![](https://img.youtube.com/vi/sNF4TxTJK3E/0.jpg)](https://youtu.be/sNF4TxTJK3E?si=VH2IiI8ZEKtDzknI)
+A small-scale robot that scans for plates, distinguishes empty plates from those holding food, and delivers a plate to a designated table in a simulated restaurant.
 
-> **Watch the first demonstration video on YouTube:**  
-[![](https://img.youtube.com/vi/ru0SwnUDgf8/0.jpg)](https://youtu.be/ru0SwnUDgf8)
----
+[Watch the final demo](https://youtu.be/sNF4TxTJK3E) · [Watch the first prototype](https://youtu.be/ru0SwnUDgf8)
 
-## System Architecture
-![](https://github.com/Aynslielin/Autonomous-Dining-Service-Robot/blob/main/figures/System%20Overview.png)
-### 1. Hardware Specifications
-| Component | Specification | Function |
-| :--- | :--- | :--- |
-| **Computing Core** | NVIDIA Jetson Orin Nano | Deep learning inference (YOLOv8) & High-level control |  
-| **Vision Sensor** | USB / CSI Camera | Real-time video stream acquisition |
-| **Microcontroller** | Arduino Mega 2560 | Low-level motor control & command execution |  
-| **Manipulator** | Custom 2-DOF Robotic Arm | 3D printed structure designed in **SolidWorks** |  
-| **Motor Driver** | L298N Module | H-Bridge driver for DC motors and arm actuation |  
-| **Actuators** | DC Motors | Chassis movement control and Arm movement control |  
-### 2. Software Stack
-* **Language:** Python 3.9+, C++
-* **Computer Vision:** OpenCV, Ultralytics YOLOv8  
-* **Communication:** UART(Jetson ↔ Arduino) / I2C Protocols
----
-## Engineering Techniques
-### 1. Ｍechanical Design & Control
-To pickup the plate, I initially designed the lift-based gripper and arm by **SolidWorks**. However, the arm-extension design shifted the robot's center of mass and caused chassis instability, which decreased the accuracy of plate-pickup. To solve this problem, I removed arm design and fixed the gripper on the front chassis of the robot to lighten the load. Under this circumstance, the gripper is stationary.  
-![](https://github.com/Aynslielin/Autonomous-Dining-Service-Robot/blob/main/figures/gripper_design.png)  
-As the robot could not rely on the extension arm to pickup the plate in the distant environment, I figured out another method - Controlling the wheel motion to adjust the gripping distance between the plate and the robot. To achieve this method, I used plate position in the camera view as feedback for **Proportional Control (P-Control),** adjusting Mecanum wheel motion during the final approach for more reliable plate positioning.  
-![](https://github.com/Aynslielin/Autonomous-Dining-Service-Robot/blob/main/figures/P_Control.png)
-### 2. Perception
-In this project, I initially utilized existing plate dataset for **YOLOv8 (You Only Look Once)** model training. However, this model performed poorly on plate recognition as the camera is fixed in angle. Hence, I collected and annotated a custom plate dataset for identifying empty plate and food-filled plate. With new custom dataset, I retrained a new YOLOv8 model and received well-recognized performance. See trained results and testing performance below. 
-![](https://github.com/Aynslielin/Autonomous-Dining-Service-Robot/blob/main/figures/YOLOv8_train%26test_result.png)  
-First, the upper left figure is a decreasing **Loss Curve**, which represents that the model had be trained and learned to recognize plate state during 300 epochs of training.The lower left figure represents that model achieves an exceptional performance, with the **`mAP_50(B)`** approaching 1.0 after 300 epochs of training. The upper right figure is **Normalize Confusion Matrix**, which presents the trained model's identification ability. As the empty plate to empty plate and food-filled plate to food-filled plate sectors of the figure present in 1.0, the trained YOLOv8 model can clearly recognize the empty plates and food-filled plates. The lower right figure represents the testing performance of the new YOLOv8 model, which successfully indentifies the empty plate and the food-filled plate.
-### 3. ArUco Marker Delivery
-My initial goal was to utilize ROS system to navigate the robot for plate delivery. However, with approaching deadline of the research, utilizing an unfamiliar system is time-wasted. Hence, I figured out another method for plate delivery - **ArUco marker**. In this method, I printed ArUco markers as a dining table position and stick it on a block. When the robot detect the ArUco marker, it will move forward to the block with P-control adjusting wheel motion. In the picture below, there is a red stop line. When the ArUco marker in the view of camera reached the stop line, the robot would start to set down the plate.  
-![](https://github.com/Aynslielin/Autonomous-Dining-Service-Robot/blob/main/figures/ArUco_Marker_Detection.png)
-## Challenges
-![](https://github.com/Aynslielin/Autonomous-Dining-Service-Robot/blob/main/figures/Challenges%26Solutions.png)
+![Overview of the dining service robot](figures/Project%20Overview.png)
+
+I built this prototype to explore how automating plate pickup and delivery could reduce labor costs and improve service efficiency in restaurants. I designed the mechanical hardware, collected and annotated the image dataset, trained the YOLOv8n detector, and implemented the control software for pickup and delivery.
+
+## How the robot picks up a plate
+
+The key design decision was to **move the chassis to align the gripper with the plate**. In my first prototype, extending a two-degree-of-freedom arm shifted the robot’s center of mass. The chassis became less stable just as the gripper needed to line up with the plate.
+
+I removed the extending arm and mounted the gripper directly on the front of the chassis. This reduced the load, but it also meant the gripper could no longer reach forward independently. The wheels now handle the final approach.
+
+![Mechanical design of the plate gripper](figures/gripper_design.png)
+
+### Detecting plates from the robot’s viewpoint
+
+A YOLOv8 model trained on an existing plate dataset struggled with the fixed viewing angle of the onboard camera. I collected and annotated **295 images** from the robot’s perspective, then trained [YOLOv8n](Training/YOLOv8_Training.py) on this dataset to recognize two classes — **empty plates** and **plates with food**.
+
+The detector provides both the plate’s class and its location in the image. The controller uses that location to guide the approach.
+
+### Aligning the gripper with visual feedback
+
+1. The controller compares the plate’s position in the camera image with the target position for pickup.
+2. A proportional (P) controller converts the position error into Mecanum wheel commands. Larger errors produce larger corrections.
+3. As the chassis moves, the camera provides an updated plate position. The controller reduces the correction as the plate approaches the target.
+4. Once aligned, the gripper picks up the plate.
+
+In early trials, the robot rarely picked up a plate successfully. After I tuned the proportional controller, I observed very few missed pickups. I did not log individual attempts or measure positioning error, so these observations are qualitative.
+
+![Visual feedback and proportional control during the final approach](figures/P_Control.png)
+
+## Delivering the plate
+
+An ArUco marker identifies the destination table in the test setup. The robot uses proportional control to adjust its approach as it tracks the marker. When the marker reaches the red reference line in the camera image, the robot stops and sets down the plate.
+
+![ArUco marker and red stopping line in the camera view](figures/ArUco_Marker_Detection.png)
+
+## Detection results
+
+I trained YOLOv8n for 300 epochs. The [training configuration](Training/YOLOv8_Training%20Data/args.yaml) identifies the starting weights as `yolov8n.pt`. The [training log](Training/YOLOv8_Training%20Data/results.csv) reports these bounding-box metrics on the validation set at epoch 300.
+
+| Precision | Recall | mAP@0.50 | mAP@0.50–0.95 |
+| ---: | ---: | ---: | ---: |
+| 99.72% | 100.00% | 99.50% | 96.25% |
+
+These scores measure how well the model detected and classified plates in the validation images. They do not measure physical pickup or delivery success.
+
+![YOLOv8 training curves, normalized confusion matrix, and detections](figures/YOLOv8_train%26test_result.png)
+
+## System architecture
+
+On the Raspberry Pi 4, I observed a delay of **about five seconds** in vision processing alone, before sending any commands to the wheels or gripper. By the time the controller received the plate position, the robot could already have moved. I migrated inference and high-level control to an NVIDIA Jetson Orin Nano to reduce this delay.
+
+![System architecture and hardware connections](figures/System%20Overview.png)
+
+| Component | Role |
+| --- | --- |
+| USB or CSI camera | Captures images for plate detection and marker tracking |
+| NVIDIA Jetson Orin Nano | Runs YOLOv8 inference and computes motion commands |
+| Arduino Mega 2560 | Executes low-level motor commands received over UART |
+| L298N motor drivers and DC motors | Drive the chassis and pickup mechanism |
+| Mecanum wheels | Position the chassis during pickup and delivery |
+| Front-mounted gripper | Picks up and releases plates |
+
+The software uses Python 3.9+, C++, OpenCV, and Ultralytics YOLOv8. Hardware communication uses UART and I²C. I designed the mechanical parts in SolidWorks and used 3D printing to fabricate the prototype.
+
+## Repository guide
+
+- [Perception](Perception/) — Computer vision code
+- [Training](Training/) — Model training materials
+- [Source code](src/) — Robot software
+- [Figures](figures/) — Mechanical designs, system diagrams, and detection results
+
+## Research background
+
+I developed this robot as an undergraduate research project in the Department of Electrical Engineering at National Taiwan Ocean University, with funding from Taiwan’s National Science and Technology Council (NSTC).
+
+**Researcher** — Hsin-Wei Lin  
+**Advisor** — Prof. Chih-Yung Cheng
